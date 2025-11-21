@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Check, 
   Plus, 
@@ -13,7 +13,6 @@ import {
   X, 
   Moon, 
   Sun, 
-  ChevronRight,
   Play,
   Pause,
   RotateCcw,
@@ -32,7 +31,7 @@ const formatDate = (dateString) => {
 
 // --- Components ---
 
-// 1. Progress Ring for Stats
+// 1. Progress Ring
 const ProgressRing = ({ radius, stroke, progress, color }) => {
   const normalizedRadius = radius - stroke * 2;
   const circumference = normalizedRadius * 2 * Math.PI;
@@ -71,7 +70,7 @@ const ProgressRing = ({ radius, stroke, progress, color }) => {
   );
 };
 
-// 2. Task Item Component
+// 2. Task Item (Fixed to 1 Line Tags)
 const TaskItem = ({ task, onToggle, onDelete, accentColor }) => {
   const priorityColors = {
     High: 'text-red-500 bg-red-500/10 border-red-500/20',
@@ -81,39 +80,41 @@ const TaskItem = ({ task, onToggle, onDelete, accentColor }) => {
 
   return (
     <div 
-      className={`group relative flex items-start gap-3 p-5 rounded-2xl mb-3 transition-all duration-300 border-2 border-transparent hover:border-gray-100 dark:hover:border-gray-700 bg-white dark:bg-gray-800 shadow-sm active:scale-[0.98]`}
+      className={`group relative flex items-center gap-3 p-4 rounded-2xl mb-3 transition-all duration-300 border-2 border-transparent hover:border-gray-100 dark:hover:border-gray-700 bg-white dark:bg-gray-800 shadow-sm active:scale-[0.98]`}
     >
       <button
         onClick={() => onToggle(task.id)}
-        className={`mt-1 flex-shrink-0 h-7 w-7 rounded-full border-[3px] flex items-center justify-center transition-colors ${
+        className={`flex-shrink-0 h-6 w-6 rounded-full border-[3px] flex items-center justify-center transition-colors ${
           task.completed 
             ? `bg-${accentColor}-500 border-${accentColor}-500` 
             : 'border-gray-300 dark:border-gray-600'
         }`}
       >
-        {task.completed && <Check size={16} className="text-white" strokeWidth={3} />}
+        {task.completed && <Check size={14} className="text-white" strokeWidth={3} />}
       </button>
 
-      <div className="flex-1 min-w-0">
-        <h3 className={`text-lg font-bold text-gray-900 dark:text-white truncate transition-all tracking-tight ${
+      <div className="flex-1 min-w-0 overflow-hidden">
+        <h3 className={`text-base font-bold text-gray-900 dark:text-white truncate transition-all tracking-tight ${
           task.completed ? 'line-through text-gray-400 dark:text-gray-500' : ''
         }`}>
           {task.title}
         </h3>
-        <div className="flex items-center gap-2 mt-2 flex-wrap">
+        
+        {/* FIXED: Tags now stay in 1 line with overflow scroll */}
+        <div className="flex items-center gap-2 mt-1.5 flex-nowrap overflow-x-auto scrollbar-hide fade-mask">
           {task.category && (
-            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 tracking-wide uppercase">
+            <span className="flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-300 tracking-wide uppercase whitespace-nowrap">
               {task.category}
             </span>
           )}
           {task.dueDate && (
-            <span className={`text-[11px] font-bold flex items-center gap-1 px-2 py-1 rounded-lg bg-gray-50 dark:bg-gray-700/50 ${task.completed ? 'text-gray-400' : 'text-gray-500'}`}>
-              <Calendar size={12} strokeWidth={2.5} />
+            <span className={`flex-shrink-0 text-[10px] font-bold flex items-center gap-1 px-2 py-0.5 rounded-md bg-gray-50 dark:bg-gray-700/50 whitespace-nowrap ${task.completed ? 'text-gray-400' : 'text-gray-500'}`}>
+              <Calendar size={10} strokeWidth={2.5} />
               {formatDate(task.dueDate)}
             </span>
           )}
           {task.priority && (
-            <span className={`text-[11px] font-bold px-2 py-1 rounded-lg border ${priorityColors[task.priority]} uppercase tracking-wide`}>
+            <span className={`flex-shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-md border ${priorityColors[task.priority]} uppercase tracking-wide whitespace-nowrap`}>
               {task.priority}
             </span>
           )}
@@ -124,7 +125,7 @@ const TaskItem = ({ task, onToggle, onDelete, accentColor }) => {
         onClick={() => onDelete(task.id)}
         className="opacity-0 group-hover:opacity-100 transition-opacity text-gray-400 hover:text-red-500 p-2"
       >
-        <Trash2 size={20} strokeWidth={2.5} />
+        <Trash2 size={18} strokeWidth={2.5} />
       </button>
     </div>
   );
@@ -159,6 +160,15 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('protasker-tasks', JSON.stringify(tasks));
   }, [tasks]);
+
+  // Handle Dark Mode Class
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [darkMode]);
 
   useEffect(() => {
     let interval = null;
@@ -198,7 +208,6 @@ export default function App() {
     if (timerActive) return;
     const val = e.target.value;
     
-    // Allow empty string for typing, otherwise clamp
     if (val === '') {
         setFocusDuration('');
         return;
@@ -230,14 +239,6 @@ export default function App() {
   }, [tasks]);
 
   // -- Styles --
-  const accentColors = {
-    violet: 'text-violet-500 bg-violet-500 border-violet-500',
-    blue: 'text-blue-500 bg-blue-500 border-blue-500',
-    emerald: 'text-emerald-500 bg-emerald-500 border-emerald-500',
-    rose: 'text-rose-500 bg-rose-500 border-rose-500',
-    orange: 'text-orange-500 bg-orange-500 border-orange-500', 
-  };
-
   const accentText = {
     violet: 'text-violet-500',
     blue: 'text-blue-500',
@@ -254,12 +255,12 @@ export default function App() {
     orange: 'bg-orange-500',
   };
 
-  // -- Render Content based on Tab --
+  // -- Render Content --
   const renderContent = () => {
     switch (activeTab) {
       case 'home':
         return (
-          <div className="space-y-8 pb-28 pt-8 px-6">
+          <div className="space-y-6 pb-32 pt-8 px-6">
             {/* Header */}
             <div className="flex justify-between items-end">
               <div>
@@ -278,7 +279,7 @@ export default function App() {
             {/* Filter Chips */}
             <div className="flex gap-3 overflow-x-auto pb-2 scrollbar-hide">
                {['All', 'Personal', 'Work', 'Urgent'].map(cat => (
-                 <button key={cat} className={`px-6 py-2.5 rounded-full text-sm font-bold whitespace-nowrap transition-all active:scale-95 ${cat === 'All' ? `${accentBg[accent]} text-white shadow-lg shadow-${accent}-500/30` : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
+                 <button key={cat} className={`px-5 py-2 rounded-full text-sm font-bold whitespace-nowrap transition-all active:scale-95 ${cat === 'All' ? `${accentBg[accent]} text-white shadow-lg shadow-${accent}-500/30` : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-400 border border-gray-200 dark:border-gray-700'}`}>
                    {cat}
                  </button>
                ))}
@@ -312,18 +313,14 @@ export default function App() {
       case 'focus':
         return (
           <div className="h-full flex flex-col items-center justify-center px-8 text-center relative">
-            <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/5 pointer-events-none"></div>
-            
             <div className={`mb-8 p-4 rounded-3xl ${accentBg[accent]} bg-opacity-10 backdrop-blur-sm border border-${accent}-500/20 transition-all duration-500 ${timerActive ? 'scale-90 opacity-50' : 'scale-100 opacity-100'}`}>
               <Clock size={48} className={accentText[accent]} strokeWidth={2.5} />
             </div>
             
             <h2 className={`text-3xl font-black text-gray-900 dark:text-white mb-3 tracking-tight transition-all duration-500 ${timerActive ? 'opacity-0 h-0 overflow-hidden mb-0' : 'opacity-100'}`}>{focusMode} Mode</h2>
-            <p className={`text-gray-500 font-medium mb-12 max-w-xs leading-relaxed transition-all duration-500 ${timerActive ? 'opacity-0 h-0 overflow-hidden mb-0' : 'opacity-100'}`}>Set your time and stay laser-focused on your priority tasks.</p>
+            <p className={`text-gray-500 font-medium mb-12 max-w-xs leading-relaxed transition-all duration-500 ${timerActive ? 'opacity-0 h-0 overflow-hidden mb-0' : 'opacity-100'}`}>Set your time and stay laser-focused.</p>
             
-            {/* Timer Display with Controls */}
             <div className="relative mb-16 flex items-center justify-center gap-6 w-full">
-              {/* Decrease Time - HIDDEN WHEN ACTIVE */}
                <button 
                 onClick={() => adjustTime(-5)}
                 disabled={timerActive}
@@ -332,7 +329,6 @@ export default function App() {
                 <Minus size={24} strokeWidth={3} />
               </button>
 
-              {/* Editable Timer Display */}
               <div className={`font-black tracking-tighter tabular-nums ${accentText[accent]} drop-shadow-2xl flex items-baseline justify-center transition-all duration-500 ${timerActive ? 'scale-125' : 'scale-100'}`}>
                 {timerActive ? (
                     <span className="text-7xl sm:text-8xl">{formatTime(timeLeft)}</span>
@@ -350,7 +346,6 @@ export default function App() {
                 )}
               </div>
 
-              {/* Increase Time - HIDDEN WHEN ACTIVE */}
               <button 
                 onClick={() => adjustTime(5)}
                 disabled={timerActive}
@@ -380,13 +375,6 @@ export default function App() {
                 {timerActive ? <Pause size={42} fill="currentColor" /> : <Play size={42} fill="currentColor" className="ml-2" />}
               </button>
             </div>
-            
-            {/* Current setting indicator */}
-            {!timerActive && (
-              <p className="mt-8 text-xs font-bold uppercase tracking-widest text-gray-400 animate-pulse">
-                Tap number to edit
-              </p>
-            )}
           </div>
         );
       
@@ -485,25 +473,26 @@ export default function App() {
     }
   };
 
+  // FIXED: h-[100dvh] ensures it fits mobile screens perfectly without scroll issues
   return (
-    <div className={`${darkMode ? 'dark' : ''} h-screen w-full bg-gray-100 dark:bg-black transition-colors duration-300 flex flex-col overflow-hidden font-sans`}>
+    <div className={`${darkMode ? 'dark' : ''} h-[100dvh] w-full bg-gray-100 dark:bg-black transition-colors duration-300 flex flex-col overflow-hidden font-sans`}>
       {/* Mobile Container Constraint */}
-      <div className="flex-1 w-full max-w-md mx-auto relative bg-gray-50 dark:bg-gray-900 shadow-2xl h-full overflow-hidden border-x border-gray-200 dark:border-gray-800">
+      <div className="flex-1 w-full max-w-md mx-auto relative bg-gray-50 dark:bg-gray-900 shadow-2xl h-full overflow-hidden border-x border-gray-200 dark:border-gray-800 flex flex-col">
         
-        {/* Main Content Area */}
-        <div className="h-full overflow-y-auto scrollbar-hide">
+        {/* Main Content Area - Flexible */}
+        <div className="flex-1 overflow-y-auto scrollbar-hide">
           {renderContent()}
         </div>
 
         {/* Floating Add Button & Bottom Bar */}
-        <div className="absolute bottom-0 w-full z-20">
+        <div className="relative z-20">
           
           {/* Gradient Fade */}
           <div className="h-12 bg-gradient-to-t from-white dark:from-gray-900 to-transparent w-full absolute -top-12 pointer-events-none"></div>
 
-          {/* FAB - Centered & Larger - HIDDEN IN FOCUS MODE to prevent overlap */}
+          {/* FAB - Centered & Larger - HIDDEN IN FOCUS MODE */}
           {activeTab !== 'focus' && (
-            <div className="absolute -top-8 left-1/2 transform -translate-x-1/2 z-30 animate-in zoom-in duration-300">
+            <div className="absolute -top-10 left-1/2 transform -translate-x-1/2 z-30 animate-in zoom-in duration-300">
               <button
                 onClick={() => setShowAddModal(true)}
                 className={`w-16 h-16 rounded-3xl ${accentBg[accent]} text-white shadow-2xl shadow-${accent}-500/50 flex items-center justify-center transition-transform hover:scale-105 active:scale-90 ring-4 ring-gray-50 dark:ring-gray-900`}
@@ -513,8 +502,8 @@ export default function App() {
             </div>
           )}
 
-          {/* Bottom Navigation */}
-          <div className="w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 pb-safe rounded-t-[30px] shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+          {/* Bottom Navigation - FIXED: Added pb-8 for extra bottom padding */}
+          <div className="w-full bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 pb-8 pt-1 rounded-t-[30px] shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
             <div className="flex justify-between items-center px-6 h-20">
               
               <button 
@@ -553,7 +542,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Add Task Modal Overlay - UPDATED to be Smaller & Popup */}
+        {/* Add Task Modal Overlay */}
         {showAddModal && (
           <div className="absolute inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
             <div className="bg-white dark:bg-gray-800 w-full max-w-xs rounded-[32px] p-6 shadow-2xl animate-in zoom-in-95 fade-in duration-200 border border-white/10">
